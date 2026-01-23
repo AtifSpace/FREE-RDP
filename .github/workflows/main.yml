@@ -22,19 +22,9 @@ jobs:
 
           Restart-Service -Name TermService -Force
 
-      - name: Disable Windows Password Complexity (REQUIRED)
+      - name: Create RDP User (Password Compatible with GitHub)
         run: |
-          secedit /export /cfg C:\secpol.cfg
-          (Get-Content C:\secpol.cfg) `
-            -replace 'PasswordComplexity = 1', 'PasswordComplexity = 0' `
-            -replace 'MinimumPasswordLength = .*', 'MinimumPasswordLength = 8' |
-            Set-Content C:\secpol.cfg
-          secedit /configure /db C:\Windows\Security\Database\secedit.sdb /cfg C:\secpol.cfg /areas SECURITYPOLICY
-          gpupdate /force
-
-      - name: Create RDP User with Numeric Password
-        run: |
-          $password = "12345678"
+          $password = "ABCD1234a"
           $securePass = ConvertTo-SecureString $password -AsPlainText -Force
 
           New-LocalUser -Name "RDP" -Password $securePass -AccountNeverExpires
@@ -57,11 +47,9 @@ jobs:
           & "$env:ProgramFiles\Tailscale\tailscale.exe" up --authkey=${{ secrets.TAILSCALE_AUTH_KEY }} --hostname=gh-runner-$env:GITHUB_RUN_ID
 
           $tsIP = $null
-          $retries = 0
-          while (-not $tsIP -and $retries -lt 10) {
+          while (-not $tsIP) {
               $tsIP = & "$env:ProgramFiles\Tailscale\tailscale.exe" ip -4
               Start-Sleep -Seconds 5
-              $retries++
           }
 
           echo "TAILSCALE_IP=$tsIP" >> $env:GITHUB_ENV
@@ -75,7 +63,7 @@ jobs:
           Write-Host "=============================="
           Write-Host "RDP ADDRESS : $env:TAILSCALE_IP"
           Write-Host "USERNAME    : RDP"
-          Write-Host "PASSWORD    : 12345678"
+          Write-Host "PASSWORD    : ABCD1234a"
           Write-Host "=============================="
 
           while ($true) {
